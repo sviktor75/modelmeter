@@ -140,8 +140,16 @@ pre.cmd {
 .comment {
   border-left: 2px solid var(--accent); margin: .75rem 0; padding: .1rem 0 .1rem .9rem;
 }
-.comment .who { font: .75rem var(--mono); color: var(--ink-dim); margin-bottom: .2rem }
+.comment .who { font: .75rem var(--mono); color: var(--ink-dim); margin-bottom: .2rem;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem }
 .comment p { margin: .4rem 0; white-space: pre-wrap }
+textarea {
+  width: 100%; background: var(--panel); color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 3px;
+  padding: .55rem .6rem; font: .9rem/1.5 var(--sans); resize: vertical;
+}
+#cmt-form button { margin-top: .6rem }
+.errc { color: var(--alert); font-size: .85rem; margin: .5rem 0 0 }
 .chart { height: 300px; width: 100% }
 
 /* states (R-27): loading, empty, error are first-class views */

@@ -161,6 +161,11 @@ async function viewModel(main, slug) {
   let d;
   try { d = await api("/models/" + encodeURIComponent(slug)); }
   catch (e) { main.innerHTML = errorBox(e); return; }
+  let me = null;
+  try {
+    const r = await fetch("/api/v1/me");
+    me = r.ok ? (await r.json()).user : null;
+  } catch {}
   const m = d.model;
   const latest = d.runs.filter(r => r.status === "complete" && Object.keys(r.cases).length);
   main.innerHTML = `
@@ -184,8 +189,18 @@ async function viewModel(main, slug) {
         ${latest[0]?.notes ? `<h2>Tester notes</h2><p class="dim pre-wrap">${esc(latest[0].notes)}</p>` : ""}
         ${latest[0]?.comments?.length ? `<h2>Operator comments</h2>` +
           latest[0].comments.map(c => `<div class="comment">
-            <div class="who">${esc(c.author)} · ${esc((c.created_at || "").slice(0, 16))}</div>
+            <div class="who"><span>${esc(c.author)} · ${esc((c.created_at || "").slice(0, 16))}</span>
+            ${me ? `<button class="ghost cdel" data-cid="${c.id}">delete</button>` : ""}</div>
             <p>${esc(c.text)}</p></div>`).join("") : ""}
+        ${me && latest[0] ? `<h2>Add operator comment</h2>
+          <form id="cmt-form">
+            <label class="dim" for="cmt-text"
+              style="display:block;font-size:.8rem;margin-bottom:.3rem">
+              What was tested, which prompt, what you got. Multiple lines kept.</label>
+            <textarea id="cmt-text" rows="4" required></textarea>
+            <p class="errc" id="cmt-err" hidden></p>
+            <button class="action" type="submit">Add comment</button>
+          </form>` : ""}
       </div>
       <div><h2 style="margin-top:0">Prefill speed vs context</h2>
         <div id="curve" class="chart"></div></div>
@@ -207,6 +222,27 @@ async function viewModel(main, slug) {
           <td class="n">${fmt.tps(dec)}</td>
           <td class="dim">${fmt.date(r.started_at)}</td></tr>`;
       }).join("")}</tbody></table></div>`;
+
+  if (me && latest[0]) {
+    document.getElementById("cmt-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const text = document.getElementById("cmt-text").value.trim();
+      const err = document.getElementById("cmt-err");
+      if (!text) return;
+      const r = await fetch(`/api/v1/runs/${latest[0].id}/comments`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      if (r.status === 201) render();
+      else { err.hidden = false; err.textContent = "Could not save (HTTP " + r.status + ")"; }
+    };
+  }
+  document.querySelectorAll(".cdel").forEach(b => b.onclick = async () => {
+    if (!confirm("Delete this comment?")) return;
+    await fetch(`/api/v1/runs/${latest[0].id}/comments/${b.dataset.cid}`,
+                { method: "DELETE" });
+    render();
+  });
 
   if (latest[0]?.server_cmdline && !latest[0].start_script) {
     // server formats the cmdline as a bash script (same source as download)

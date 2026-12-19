@@ -54,6 +54,14 @@ def require_key(authorization: str = Header(default="")) -> str:
     return keys[tok]
 
 
+def resolve_author(request: Request) -> str:
+    """Author for write endpoints: site session user, or Bearer ingest key."""
+    user = getattr(request.state, "user", None)
+    if user:
+        return user
+    return require_key(request.headers.get("authorization", ""))
+
+
 def _machine_fingerprint(hw: dict) -> str:
     return hashlib.sha256(
         json.dumps(hw, sort_keys=True, separators=(",", ":")).encode()
@@ -290,7 +298,7 @@ def _comments_of(s, run_ids: list[int]) -> dict[int, list[dict]]:
 
 @app.post("/api/v1/runs/{run_id}/comments", status_code=201)
 async def add_comment(run_id: int, request: Request,
-                      submitter: str = Depends(require_key)):
+                      submitter: str = Depends(resolve_author)):
     try:
         body = await request.json()
     except Exception:
@@ -311,8 +319,8 @@ async def add_comment(run_id: int, request: Request,
 
 
 @app.delete("/api/v1/runs/{run_id}/comments/{comment_id}", status_code=204)
-def del_comment(run_id: int, comment_id: int,
-                submitter: str = Depends(require_key)):
+def del_comment(run_id: int, comment_id: int, request: Request,
+                submitter: str = Depends(resolve_author)):
     _ensure_db()
     with Session() as s:
         c = s.get(RunComment, comment_id)
@@ -434,6 +442,11 @@ def healthz():
     _ensure_db()
     with Session() as s:
         return {"ok": True, "runs": s.scalar(select(func.count(Run.id)))}
+
+
+@app.get("/api/v1/me")
+def whoami(request: Request):
+    return {"user": getattr(request.state, "user", None)}
 
 
 # session login gate for the site (no-op unless MM_USERS is set); installed

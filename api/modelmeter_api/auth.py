@@ -137,6 +137,9 @@ def install(app: FastAPI) -> None:
 
     @app.middleware("http")
     async def gate(request: Request, call_next):
+        # always resolve session user when present (public-exempt endpoints
+        # like the comment POST still want to know who the browser operator is)
+        request.state.user = check_token(request.cookies.get(COOKIE))
         if allow_public(request.url.path, request.method):
             return await call_next(request)
         user = check_token(request.cookies.get(COOKIE))

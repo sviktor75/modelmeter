@@ -211,6 +211,19 @@ def cmd_comment(args) -> int:
     return 1
 
 
+def cmd_serve(args) -> int:
+    import uvicorn
+
+    from .webserver import create_app
+
+    print(f"ModelMeter tester UI: http://{args.host}:{args.port}")
+    print("open it in a browser (from another machine: use this host's "
+          "address). Ctrl-C stops.")
+    uvicorn.run(create_app(), host=args.host, port=args.port,
+                log_level="warning")
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="modelmeter",
                                 description="Local LLM inference benchmark")
@@ -253,6 +266,12 @@ def main(argv=None) -> int:
     cm.add_argument("--url", help="site API base url (default from config.toml)")
     cm.add_argument("--key", help="ingest api key (default from config.toml)")
     cm.set_defaults(fn=cmd_comment)
+
+    sv = sub.add_parser("serve",
+                        help="guided web tester UI (runs benchmarks locally)")
+    sv.add_argument("--host", default="0.0.0.0")
+    sv.add_argument("--port", type=int, default=8756)
+    sv.set_defaults(fn=cmd_serve)
 
     args = p.parse_args(argv)
     return args.fn(args)

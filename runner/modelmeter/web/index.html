@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ModelMeter tester</title>
+<style>
+:root{
+  --bg:#101418; --panel:#151b21; --rule:#242d36; --ink:#e8e4dc;
+  --ink-dim:#98a2ab; --accent:#f5a623; --ok:#3fb27f; --alert:#e5484d;
+  --mono:"Cascadia Mono","Roboto Mono",ui-monospace,monospace;
+  --sans:system-ui,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+.masthead{border-bottom:1px solid var(--rule);background:var(--panel)}
+.masthead .plate{max-width:920px;margin:0 auto;padding:.8rem 1rem;
+  display:flex;align-items:baseline;gap:1rem;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.01em}
+.brand em{color:var(--accent);font-style:normal}
+.tag{color:var(--ink-dim);font:12px var(--mono)}
+main{max-width:920px;margin:0 auto;padding:1rem 1rem 4rem}
+section{border-bottom:1px solid var(--rule);padding:1.1rem 0}
+h2{font-size:12px;letter-spacing:.14em;color:var(--ink-dim);margin:0 0 .7rem;
+  font-weight:600;text-transform:uppercase}
+h2 b{color:var(--accent);font:12px var(--mono);margin-right:.6rem}
+label{display:block;font-size:12px;color:var(--ink-dim);margin:.55rem 0 .15rem}
+input,select,textarea{width:100%;background:#0c1015;color:var(--ink);
+  border:1px solid var(--rule);border-radius:3px;padding:.45rem .55rem;
+  font:13px var(--mono)}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);
+  outline-offset:1px;border-color:var(--rule)}
+.row{display:flex;gap:.8rem;flex-wrap:wrap}
+.row>*{flex:1 1 180px}
+button{background:none;border:1px solid var(--accent);color:var(--accent);
+  font:600 13px var(--sans);padding:.5rem 1.1rem;border-radius:3px;cursor:pointer}
+button:hover:not(:disabled){background:var(--accent);color:#101418}
+button:disabled{opacity:.35;cursor:default}
+button.ghost{border-color:var(--rule);color:var(--ink-dim)}
+.chips{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.6rem}
+.chip{font:11px var(--mono);border:1px solid var(--rule);border-radius:3px;
+  padding:.15rem .5rem;color:var(--ink-dim)}
+.chip.on{border-color:var(--ok);color:var(--ok)}
+.chip.off{border-color:var(--alert);color:var(--alert)}
+table{border-collapse:collapse;width:100%;font:13px var(--mono)}
+th{font:11px var(--mono);color:var(--ink-dim);text-align:right;
+  letter-spacing:.06em;text-transform:uppercase;padding:.3rem .6rem;
+  border-bottom:1px solid var(--rule)}
+td{text-align:right;padding:.3rem .6rem;border-bottom:1px solid #1b232b;
+  font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+.down{color:var(--alert)}
+details{border:1px solid var(--rule);border-radius:3px;margin-top:.4rem}
+summary{cursor:pointer;padding:.45rem .6rem;font:12px var(--mono);
+  color:var(--ink-dim)}
+details[open] summary{border-bottom:1px solid var(--rule)}
+details .pad{padding:.6rem}
+#log{background:#0c1015;border:1px solid var(--rule);border-radius:3px;
+  font:12px/1.5 var(--mono);color:var(--ink-dim);padding:.6rem;
+  min-height:120px;max-height:280px;overflow-y:auto;white-space:pre-wrap}
+.pill{font:11px var(--mono);padding:.15rem .55rem;border-radius:3px;
+  border:1px solid var(--rule);color:var(--ink-dim)}
+.pill.running{border-color:var(--accent);color:var(--accent)}
+.pill.done{border-color:var(--ok);color:var(--ok)}
+.pill.failed{border-color:var(--alert);color:var(--alert)}
+.msg{font:12px var(--mono);margin-top:.5rem}
+.msg.err{color:var(--alert)} .msg.ok{color:var(--ok)}
+.hint{font-size:12px;color:var(--ink-dim);margin-top:.4rem}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.accent{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="masthead"><div class="plate">
+  <span class="brand"><em>MODEL</em>METER <span style="font-weight:400">tester</span></span>
+  <span class="tag" id="machine-tag">detecting…</span>
+  <span style="flex:1"></span>
+  <span class="pill" id="status-pill">idle</span>
+</div></div>
+<main>
+
+<section id="s-machine">
+  <h2><b>01</b>machine under test</h2>
+  <details id="hw-details"><summary id="hw-summary">hardware profile</summary>
+    <div class="pad"><div id="hw"></div></div>
+  </details>
+  <div class="hint">The suite runs on this machine, so CPU / RAM / GPU attribution
+  is native. Open this page on the machine that runs the model server.</div>
+</section>
+
+<section>
+  <h2><b>02</b>endpoint</h2>
+  <div class="row">
+    <div><label for="endpoint">OpenAI-compatible URL</label>
+      <input id="endpoint" value="http://127.0.0.1:8080/v1"></div>
+    <div style="flex:0 0 180px"><label>&nbsp;</label>
+      <button id="probe-btn">Probe</button></div>
+  </div>
+  <div class="chips" id="probe-out"></div>
+  <div id="model-pick" hidden>
+    <label for="model-select">served model</label>
+    <select id="model-select"></select>
+  </div>
+  <div class="hint" id="probe-hint"></div>
+</section>
+
+<section>
+  <h2><b>03</b>identity</h2>
+  <div class="row">
+    <div><label for="m-name">display name</label>
+      <input id="m-name" placeholder="qwen3-14b"></div>
+    <div><label for="m-quant">quantization</label>
+      <input id="m-quant" placeholder="Q4_K_M"></div>
+    <div><label for="m-ctx">context length</label>
+      <input id="m-ctx" placeholder="8192"></div>
+  </div>
+  <div class="row">
+    <div><label for="m-backend">backend</label>
+      <select id="m-backend">
+        <option>llama.cpp</option><option>ollama</option><option>vLLM</option>
+        <option>llama-swap</option><option>other</option>
+      </select></div>
+    <div style="flex:2 1 320px"><label for="m-notes">notes (what was tested,
+      prompts, observations)</label>
+      <input id="m-notes" placeholder="free text"></div>
+  </div>
+</section>
+
+<section>
+  <h2><b>04</b>server start script</h2>
+  <textarea id="m-script" placeholder="# how you launched the server&#10;llama-server -m model.gguf --alias x -ngl 99 …"
+    spellcheck="false"></textarea>
+  <div class="hint">paste it, or drop a .sh file here. Published with the run.</div>
+</section>
+
+<section>
+  <h2><b>05</b>run</h2>
+  <div class="row" style="max-width:460px">
+    <div><label for="suite-sel">suite</label>
+      <select id="suite-sel">
+        <option value="full">full — prefill 1k–32k, decode 128/256</option>
+        <option value="quick">quick — prefill 1k/4k/8k, decode 128</option>
+      </select></div>
+    <div><label for="reps-sel">repetitions</label>
+      <select id="reps-sel"><option>3</option><option selected>5</option>
+      <option>9</option></select></div>
+  </div>
+  <p style="margin:.8rem 0 .4rem"><button id="start-btn">Start benchmark</button></p>
+  <div id="log" hidden></div>
+</section>
+
+<section id="s-result" hidden>
+  <h2><b>06</b>result</h2>
+  <div id="result-meta" class="hint"></div>
+  <table id="result-table"><thead><tr>
+    <th>case</th><th>prefill tok/s</th><th>TTFT ms</th><th>decode tok/s</th>
+    <th>VRAM peak</th><th>status</th></tr></thead><tbody></tbody></table>
+  <p style="margin:.9rem 0 .3rem">
+    <button id="dl-btn" class="ghost">Download JSON</button>
+    <span id="hash" class="num" style="margin-left:1rem;color:var(--ink-dim)"></span>
+  </p>
+</section>
+
+<section id="s-publish" hidden>
+  <h2><b>07</b>publish</h2>
+  <div class="row">
+    <div><label for="p-url">registry</label><input id="p-url"></div>
+    <div><label for="p-key">ingest key</label>
+      <input id="p-key" type="password" placeholder="from config.toml"></div>
+    <div style="flex:0 0 160px"><label>&nbsp;</label>
+      <button id="pub-btn">Publish</button></div>
+  </div>
+  <div class="msg hint">ingest key ≠ website login password.</div>
+  <div class="msg" id="pub-msg"></div>
+</section>
+
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let next=0, busy=false, lastResult=null, savedKey=false;
+const fmt=(v,d=0)=>v==null?'-':Number(v).toFixed(d);
+const gib=b=>b==null?'-':(b/2**30).toFixed(1)+' GiB';
+
+function pill(s){const p=$('status-pill');p.textContent=s;p.className='pill '+(
+  {running:'running',done:'done',failed:'failed'}[s]||'')}
+
+async function loadState(){
+  const st=await (await fetch('/api/state')).json();
+  const h=st.hardware||{};
+  const cpus=(h.cpu&&h.cpu.model)||'?', os=(h.os&&h.os.name)||'';
+  const gpus=h.gpus||[];
+  $('machine-tag').textContent=`${cpus.split(' ').slice(0,3).join(' ')} · ${gpus.length?gpus.length+'× '+gpus[0].model.replace(/^NVIDIA GeForce /,''):'CPU only'}`;
+  $('hw-summary').textContent=`${cpus} · ${os}`;
+  let t='';
+  gpus.forEach(g=>{
+    const dn=(g.pcie_width_cap&&g.pcie_width_neg&&g.pcie_width_neg<g.pcie_width_cap);
+    t+=`<tr><td>GPU${g.index}</td><td style="text-align:left">${g.model}</td><td>${gib(g.vram_total_bytes)}</td><td class="${dn?'down':''}">${g.pcie_gen_neg||'?'}×${g.pcie_width_neg||'?'}${dn?' (cap ×'+g.pcie_width_cap+')':''}</td></tr>`;
+  });
+  $('hw').innerHTML=`<table><tr><th>dev</th><th>model</th><th>vram</th><th>pcie</th></tr>${t||'<tr><td colspan=4>no GPUs detected</td></tr>'}</table>`;
+  if(st.api_url)$('p-url').value=st.api_url; else $('p-url').value=location.origin;
+  savedKey=!!st.has_key;
+  if(savedKey)$('p-key').placeholder='saved key will be used';
+  pill(st.run.status); if(st.run.busy){busy=true;$('log').hidden=false;$('start-btn').disabled=true;poll();}
+}
+
+$('probe-btn').onclick=async()=>{
+  const out=$('probe-out');out.innerHTML='<span class="chip">probing…</span>';
+  $('probe-hint').textContent='';
+  const r=await (await fetch('/api/probe',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({endpoint:$('endpoint').value})})).json();
+  if(!r.reachable){out.innerHTML=`<span class="chip off">unreachable</span>`;
+    $('probe-hint').textContent=r.models_error||'';return;}
+  const chip=(k,v)=>`<span class="chip ${v===true?'on':v===false?'off':''}">${k}: ${v==null?'?':v}</span>`;
+  out.innerHTML=chip('api',r.api)+chip('streaming',r.streaming)+chip('usage',r.usage_stats)+
+    (r.version?chip('version',(typeof r.version==='object'?JSON.stringify(r.version):r.version)):'');
+  const models=r.models||[];
+  if(models.length){
+    $('model-pick').hidden=false;
+    $('model-select').innerHTML=models.map(m=>`<option>${m}</option>`).join('');
+    $('m-name').value=$('m-name').value||models[0];
+  }
+  if(r.api==='chat')$('probe-hint').textContent='chat-only server: measurements use /v1/chat/completions';
+  else if(!r.streaming)$('probe-hint').textContent='streaming failed - the run will be marked failed';
+};
+
+$('start-btn').onclick=async()=>{
+  const name=$('m-name').value.trim();
+  if(!name){$('probe-hint').textContent='display name is required (probe first or type it)';return;}
+  $('start-btn').disabled=true;busy=true;$('log').hidden=false;$('log').textContent='';
+  next=0;$('s-result').hidden=true;$('s-publish').hidden=true;
+  const body={endpoint:$('endpoint').value,backend:$('m-backend').value,
+    model:{id:($('model-select').value||name),name,quantization:$('m-quant').value||null,
+      context_length:+$('m-ctx').value||null},
+    notes:$('m-notes').value,start_script:$('m-script').value,
+    suite:$('suite-sel').value,reps:+$('reps-sel').value};
+  const r=await (await fetch('/api/start',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify(body)})).json();
+  if(r.error){$('log').textContent='error: '+r.error;$('start-btn').disabled=false;busy=false;}
+  else poll();
+};
+
+async function poll(){
+  const p=await (await fetch('/api/progress?since='+next)).json();
+  if(p.lines.length){const L=$('log');L.textContent+=p.lines.join('\n')+'\n';L.scrollTop=L.scrollHeight;}
+  next=p.next;pill(p.status);
+  if(p.status==='running'){setTimeout(poll,1000);return;}
+  busy=false;$('start-btn').disabled=false;
+  if(p.status==='done'){showResult();$('s-publish').hidden=false;}
+  else if(p.error){$('log').textContent+='\nerror: '+p.error;}
+}
+
+function stat(c,k){const s=(c.stats||{})[k];return s?s.median:null;}
+async function showResult(){
+  const rec=await (await fetch('/api/result')).json();lastResult=rec;
+  $('s-result').hidden=false;
+  $('result-meta').textContent=`${rec.status} · ${rec.duration_s}s · gpus active: ${(rec.active_gpus||[]).join(', ')||'none'} · suite ${rec.suite_version} via ${rec.test_config.api}`;
+  const tb=$('result-table').querySelector('tbody');tb.innerHTML='';
+  for(const [k,c] of Object.entries(rec.cases||{})){
+    const vp=Math.max(0,...Object.values((c.resources||{}).gpus||{}).map(g=>g.vram_used_peak||0));
+    const pf=stat(c,'prefill_tps'),sd=((c.stats||{}).prefill_tps||{}).stdev;
+    tb.innerHTML+=`<tr><td>${k}</td><td>${fmt(pf,1)}${sd!=null?` <span style="color:var(--ink-dim)">±${fmt(sd,1)}</span>`:''}</td>
+      <td>${fmt((stat(c,'ttft_s')||0)*1000,0)}</td><td>${fmt(stat(c,'decode_tps'),1)}</td>
+      <td>${vp?gib(vp):'-'}</td><td class="${c.status==='ok'?'':'down'}">${c.status}</td></tr>`;
+  }
+  $('hash').textContent='sha '+String(rec.payload_hash||'').slice(0,16)+'…';
+}
+
+$('dl-btn').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(lastResult,null,1)],{type:'application/json'}));
+  a.download='modelmeter-result.json';a.click();
+};
+
+$('pub-btn').onclick=async()=>{
+  const m=$('pub-msg');m.className='msg';m.textContent='publishing…';
+  const r=await (await fetch('/api/publish',{method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({url:$('p-url').value,key:$('p-key').value||(savedKey?'__saved__':'')})}));
+  const d=await r.json().catch(()=>({}));
+  if(r.ok&&d.ok){m.className='msg ok';
+    m.textContent=d.duplicate?'already published (same payload)':
+      `published: run #${d.id} · ${d.model} · ${d.machine}`;$('pub-btn').disabled=true;}
+  else{m.className='msg err';m.textContent=d.error||('HTTP '+r.status);}
+};
+
+document.addEventListener('DOMContentLoaded',()=>{
+  loadState();
+  const ta=$('m-script');
+  ta.addEventListener('dragover',e=>e.preventDefault());
+  ta.addEventListener('drop',e=>{e.preventDefault();
+    const f=e.dataTransfer.files[0];if(f)f.text().then(t=>ta.value=t);});
+});
+</script>
+</body>
+</html>

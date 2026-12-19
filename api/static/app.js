@@ -461,6 +461,9 @@ function viewSubmit(main) {
     <pre class="cmd">curl -fsSL https://mm.vabist.com/install.sh | sh
 # or, if you already have uv:
 uv tool install "modelmeter @ git+https://github.com/sviktor75/modelmeter#subdirectory=runner"</pre>
+    <p class="muted">Prefer forms over CLI? After installing, run <code>modelmeter serve</code>
+    on the machine that serves your model and open <code>http://&lt;that-machine&gt;:8756</code>
+    - guided probe, run, review and publish from the browser.</p>
     <h2>2. Check your endpoint</h2>
     <pre class="cmd">modelmeter doctor --endpoint http://127.0.0.1:8080/v1</pre>
     <h2>3. Create a run config and run the suite</h2>

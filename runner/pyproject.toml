@@ -1,6 +1,6 @@
 [project]
 name = "modelmeter"
-version = "0.1.0"
+version = "0.2.0"
 description = "Hardware-aware benchmark of locally-served LLMs (OpenAI-compatible endpoints)"
 readme = "README.md"
 license = "MIT"
@@ -10,6 +10,8 @@ dependencies = [
     "psutil>=5.9",
     "nvidia-ml-py>=12.535",
     "PyYAML>=6.0",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
 ]
 
 [project.scripts]
@@ -21,3 +23,6 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["modelmeter*"]
+
+[tool.setuptools.package-data]
+modelmeter = ["web/*"]

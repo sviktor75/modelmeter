@@ -4,7 +4,8 @@ Hardware-aware benchmarking of locally-served LLMs: a downloadable tester, a dat
 API, and a compare website at **https://mm.vabist.com**.
 
 Status: **M0–M3 implemented and live** (Dec 2026). Site is private behind a login
-for now (§10). M4 (tester local web UI, packaged releases) planned.
+for now (§10). M4: the tester web UI (`modelmeter serve`) is live;
+GitHub Release tarballs remain planned.
 
 ---
 
@@ -127,24 +128,29 @@ are editable. Payload hash recomputed server-side on ingest: edited payloads
 fail (422), duplicates rejected (409). Comparison is only valid within equal
 `HardwareProfile` — API exposes `hardware=matched|any`, UI badges the difference.
 
-## 7. Tester — current CLI (v0.1) and planned web UI (M4)
+## 7. Tester — CLI (v0.2) and local web UI (M4, live)
 
 Current, working:
 ```
 modelmeter detect [--json]                 # hardware profile incl. PCIe cap/negotiated
 modelmeter doctor --endpoint URL           # probe: reachable, streaming, usage stats
-modelmeter run --config run.yaml [--out D] # suite v1, progress, result JSON + hash
+modelmeter run --config run.yaml [--out D] # suite v1.1, progress, result JSON + hash
+modelmeter init-config --endpoint URL -o m.yaml  # starter config from a live server
 modelmeter push RESULT.json                # publish (url/key from config.toml)
 modelmeter comment RUN_ID [--text|--file|stdin]
+modelmeter serve [--host 0.0.0.0] [--port 8756]  # guided web tester (M4)
 ```
 Config: `~/.config/modelmeter/config.toml` (`[api] url, key`); run config YAML
 example in `runner/examples/`. Start script: `start_script:` path in the config
 (published with the run); otherwise the auto-captured cmdline is used.
 
-Planned (M4): `modelmeter` serving a local web UI on `localhost:8756` — hardware
-review + notes, "what are you serving with?" (backend, endpoint URL, key), model
-identity prefilled from `/v1/models`, start script paste/upload, live progress,
-review + one-click publish. CLI/YAML path remains for servers and automation.
+Live (M4): `modelmeter serve` - a guided web UI on port 8756 (binds 0.0.0.0 so
+headless boxes are driven from any LAN browser): machine overview (PCIe
+downgrades flagged), endpoint probe (completions/chat auto-detect), model
+identity prefilled from `/v1/models`, start-script paste/upload, suite +
+reps choice, live progress log, result table with per-case stats, JSON
+download, one-click publish (saved config.toml key stays local).
+CLI/YAML path remains for servers and automation.
 
 ## 8. Publishing & trust model
 
@@ -213,7 +219,8 @@ stored per run; results from different suite versions are never silently merged.
 - **M1** — Runner core ✅ live-validated against llama.cpp on real fleet hardware
 - **M2** — API + ingest auth + VPS deploy ✅ (login added on top)
 - **M3** — Website ✅ (leaderboard, model+curves, compare, machines, run, docs)
-- **M4** — Tester local web UI, GitHub Release tarballs (planned)
+- **M4** — Tester local web UI (`modelmeter serve`, runner v0.2) live;
+  GitHub Release tarballs planned
 - Phase 2 (later): community accounts, signed submissions, AMD/Intel metrics,
   long-context stress suite, accuracy suite (separate namespace)
 

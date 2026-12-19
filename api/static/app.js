@@ -174,8 +174,17 @@ async function viewModel(main, slug) {
           <tr><td>family</td><td>${esc(m.family ?? "\u2013")}</td></tr>
           ${m.source_url ? `<tr><td>source</td><td><a href="${esc(m.source_url)}">${esc(m.source_url).slice(0, 42)}</a></td></tr>` : ""}
         </table>
-        ${latest[0]?.server_cmdline ? `<h2>How it was served</h2><pre class="cmd">${esc(latest[0].server_cmdline)}</pre>` : ""}
-        ${latest[0]?.notes ? `<h2>Notes</h2><p class="dim">${esc(latest[0].notes)}</p>` : ""}
+        ${latest[0] ? `<div class="script-head"><h2>How it was served</h2>
+          ${latest[0].server_cmdline || latest[0].start_script
+            ? `<a class="ghost" href="/api/v1/runs/${latest[0].id}/script"
+               download>download as .sh</a>` : ""}</div>` : ""}
+        ${latest[0] && (latest[0].server_cmdline || latest[0].start_script)
+          ? `<pre class="cmd" id="script-block">${esc(latest[0].start_script || latest[0].server_cmdline)}</pre>` : ""}
+        ${latest[0]?.notes ? `<h2>Tester notes</h2><p class="dim pre-wrap">${esc(latest[0].notes)}</p>` : ""}
+        ${latest[0]?.comments?.length ? `<h2>Operator comments</h2>` +
+          latest[0].comments.map(c => `<div class="comment">
+            <div class="who">${esc(c.author)} · ${esc((c.created_at || "").slice(0, 16))}</div>
+            <p>${esc(c.text)}</p></div>`).join("") : ""}
       </div>
       <div><h2 style="margin-top:0">Prefill speed vs context</h2>
         <div id="curve" class="chart"></div></div>
@@ -197,6 +206,16 @@ async function viewModel(main, slug) {
           <td class="n">${fmt.tps(dec)}</td>
           <td class="dim">${fmt.date(r.started_at)}</td></tr>`;
       }).join("")}</tbody></table></div>`;
+
+  if (latest[0]?.server_cmdline && !latest[0].start_script) {
+    // server formats the cmdline as a bash script (same source as download)
+    fetch("/api/v1/runs/" + latest[0].id + "/script")
+      .then((r) => (r.ok ? r.text() : ""))
+      .then((t) => {
+        const el = document.getElementById("script-block");
+        if (t && el) el.textContent = t;
+      });
+  }
 
   const perMachine = {};
   for (const r of latest) {

@@ -70,6 +70,15 @@ class Run(BASE):
                          cascade="all, delete-orphan")
 
 
+class RunComment(BASE):
+    __tablename__ = "run_comments"
+    id = Column(Integer, primary_key=True)
+    run_id = Column(ForeignKey("runs.id"), index=True)
+    author = Column(String)
+    text = Column(Text)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class CaseResult(BASE):
     __tablename__ = "case_results"
     id = Column(Integer, primary_key=True)

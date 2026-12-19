@@ -123,6 +123,42 @@ def cmd_push(args) -> int:
     return 1
 
 
+def cmd_comment(args) -> int:
+    import pathlib
+    import sys
+
+    import httpx
+
+    url, key = args.url, args.key
+    cfgp = pathlib.Path.home() / ".config" / "modelmeter" / "config.toml"
+    if cfgp.exists():
+        import tomllib
+        api = tomllib.loads(cfgp.read_text()).get("api", {})
+        url = url or api.get("url")
+        key = key or api.get("key")
+    if not url:
+        raise SystemExit("no api url: pass --url or set [api] url in "
+                         "~/.config/modelmeter/config.toml")
+    if args.file:
+        text = pathlib.Path(args.file).read_text()
+    elif args.text:
+        text = args.text
+    else:
+        text = sys.stdin.read()
+    if not text.strip():
+        raise SystemExit("empty comment, nothing to send")
+    r = httpx.post(url.rstrip("/") + f"/api/v1/runs/{args.run}/comments",
+                   json={"text": text},
+                   headers={"Authorization": f"Bearer {key or ''}"},
+                   timeout=30)
+    if r.status_code == 201:
+        d = r.json()
+        print(f"comment #{d['id']} added to run #{args.run} as {d['author']}")
+        return 0
+    print(f"failed: HTTP {r.status_code}: {r.text[:300]}")
+    return 1
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="modelmeter",
                                 description="Local LLM inference benchmark")
@@ -149,6 +185,15 @@ def main(argv=None) -> int:
     pu.add_argument("--url", help="site API base url (default from config.toml)")
     pu.add_argument("--key", help="ingest api key (default from config.toml)")
     pu.set_defaults(fn=cmd_push)
+
+    cm = sub.add_parser("comment", help="attach an operator comment to a "
+                                        "published run")
+    cm.add_argument("run", type=int, help="published run id")
+    cm.add_argument("--text", help="comment text (else --file or stdin)")
+    cm.add_argument("--file", help="read comment text from file")
+    cm.add_argument("--url", help="site API base url (default from config.toml)")
+    cm.add_argument("--key", help="ingest api key (default from config.toml)")
+    cm.set_defaults(fn=cmd_comment)
 
     args = p.parse_args(argv)
     return args.fn(args)

@@ -129,8 +129,19 @@ button.ghost:hover { border-color: var(--accent) }
 pre.cmd {
   background: var(--panel); border: 1px solid var(--rule); border-radius: 3px;
   padding: .6rem .8rem; font: .78rem/1.5 var(--mono); overflow-x: auto;
-  color: #cfd6dd; white-space: pre-wrap; word-break: break-all;
+  color: #cfd6dd; white-space: pre-wrap; word-break: break-word;
 }
+.pre-wrap { white-space: pre-wrap }
+.script-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 1rem; flex-wrap: wrap;
+}
+.script-head h2 { margin-bottom: .5rem }
+.comment {
+  border-left: 2px solid var(--accent); margin: .75rem 0; padding: .1rem 0 .1rem .9rem;
+}
+.comment .who { font: .75rem var(--mono); color: var(--ink-dim); margin-bottom: .2rem }
+.comment p { margin: .4rem 0; white-space: pre-wrap }
 .chart { height: 300px; width: 100% }
 
 /* states (R-27): loading, empty, error are first-class views */

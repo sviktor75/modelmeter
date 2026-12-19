@@ -13,7 +13,8 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from .db import BASE, CaseResult, Machine, Model, Run, Session, engine_from_env
+from .db import (BASE, CaseResult, Machine, Model, Run, RunComment, Session,
+                 engine_from_env)
 from .validate import MAX_BODY_BYTES, compute_payload_hash, slugify, validate_run
 
 app = FastAPI(title="modelmeter-api", version="0.1.0")
@@ -240,6 +241,7 @@ def model_detail(slug: str):
         runs = list(s.scalars(select(Run).where(Run.model_id == model.id)
                               .order_by(Run.id.desc())))
         case_map = _case_map(s, [r.id for r in runs])
+        comments = _comments_of(s, [r.id for r in runs])
         return {
             "model": {"slug": model.slug, "name": model.name,
                       "family": model.family, "params": model.params,
@@ -253,6 +255,8 @@ def model_detail(slug: str):
                 "backend_version": r.backend_version,
                 "started_at": r.started_at, "suite": r.suite_version,
                 "notes": r.notes, "server_cmdline": r.server_cmdline,
+                "start_script": r.start_script,
+                "comments": comments.get(r.id, []),
                 "cases": case_map.get(r.id, {}),
             } for r in runs],
         }
@@ -265,7 +269,97 @@ def run_detail(run_id: int):
         run = s.get(Run, run_id)
         if not run:
             raise HTTPException(404, "unknown run")
-        return run.raw
+        raw = dict(run.raw)
+        raw["comments"] = _comments_of(s, [run_id]).get(run_id, [])
+        return raw
+
+
+def _comments_of(s, run_ids: list[int]) -> dict[int, list[dict]]:
+    out: dict[int, list[dict]] = {}
+    if not run_ids:
+        return out
+    for c in s.scalars(select(RunComment).where(RunComment.run_id.in_(run_ids))
+                       .order_by(RunComment.id)):
+        out.setdefault(c.run_id, []).append({
+            "id": c.id, "author": c.author, "text": c.text,
+            "created_at": str(c.created_at),
+        })
+    return out
+
+
+@app.post("/api/v1/runs/{run_id}/comments", status_code=201)
+async def add_comment(run_id: int, request: Request,
+                      submitter: str = Depends(require_key)):
+    try:
+        body = await request.json()
+    except Exception:
+        raise HTTPException(400, "json body required")
+    text = (body or {}).get("text", "").strip()
+    if not text:
+        raise HTTPException(422, "comment text is required")
+    if len(text) > 20000:
+        raise HTTPException(422, "comment too long (max 20000 chars)")
+    _ensure_db()
+    with Session() as s:
+        if not s.get(Run, run_id):
+            raise HTTPException(404, "unknown run")
+        c = RunComment(run_id=run_id, author=submitter, text=text)
+        s.add(c)
+        s.commit()
+        return {"id": c.id, "run": run_id, "author": submitter}
+
+
+@app.delete("/api/v1/runs/{run_id}/comments/{comment_id}", status_code=204)
+def del_comment(run_id: int, comment_id: int,
+                submitter: str = Depends(require_key)):
+    _ensure_db()
+    with Session() as s:
+        c = s.get(RunComment, comment_id)
+        if not c or c.run_id != run_id:
+            raise HTTPException(404, "unknown comment")
+        s.delete(c)
+        s.commit()
+
+
+def format_cmdline(cmd: str) -> str:
+    """Render a captured cmdline as a readable bash script."""
+    import shlex
+    try:
+        toks = shlex.split(cmd)
+    except ValueError:
+        toks = cmd.split()
+    if not toks:
+        return cmd
+    lines: list[list[str]] = [[toks[0]]]
+    for t in toks[1:]:
+        if t.startswith("-"):
+            lines.append([t])
+        else:
+            lines[-1].append(t)
+    return " \\\n  ".join(" ".join(l) for l in lines)
+
+
+@app.get("/api/v1/runs/{run_id}/script")
+def run_script(run_id: int):
+    _ensure_db()
+    with Session() as s:
+        run = s.get(Run, run_id)
+        if not run:
+            raise HTTPException(404, "unknown run")
+        if run.start_script:
+            body = run.start_script
+        elif run.server_cmdline:
+            body = ("#!/usr/bin/env bash\n"
+                    "# How this model was served (recorded by ModelMeter)\n\n"
+                    + format_cmdline(run.server_cmdline) + "\n")
+        else:
+            raise HTTPException(404, "no start script or cmdline recorded")
+        slug = run.model.slug if run.model else "run"
+    from fastapi.responses import PlainTextResponse
+    return PlainTextResponse(
+        body, media_type="text/x-shellscript",
+        headers={"Content-Disposition":
+                 f'attachment; filename="{slug}-run{run_id}.sh"'})
 
 
 @app.get("/api/v1/runs")

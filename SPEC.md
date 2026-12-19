@@ -155,14 +155,14 @@ GET  /healthz
 
 ## 11. Deployment
 
-- VPS `10.148.80.8` (root), behind the existing **Nginx proxy**, domain
-  **mm.vabist.com** (DNS currently terminates at Cloudflare).
+- VPS `10.148.60.8` (root, ✅ access verified, hostname `modelmeter`):
+  Ubuntu 24.04.5, 2 vCPU, 5 GiB RAM, Docker to be installed. Behind the existing
+  **Nginx proxy**, domain **mm.vabist.com** (DNS terminates at Cloudflare).
+  Sized comfortably for FastAPI + Postgres + static site.
 - Docker Compose: `api` (FastAPI), `db` (Postgres, volume-backed), `web` (static).
   Proxy routes `mm.vabist.com/` → web, `/api/` → api. TLS at the proxy/Cloudflare.
 - Deploy via GitHub Actions over SSH (deploy key) or `docker compose pull && up -d`.
 - Backups: nightly `pg_dump` to volume + off-VPS copy (TBD destination).
-- ⚠️ Open access detail: `10.148.80.8:22` is **unreachable from the current
-  network** (192.168.240.0/24). Needs a public IP, a jump host, or a VPN route.
 
 ## 12. Versioning
 
@@ -198,8 +198,7 @@ silently merged into one aggregate.
 
 ## 15. Open items
 
-1. SSH route to the VPS (public IP / jump host / VPN) — blocks M2 deploy.
-2. License for the public repo (suggest MIT for runner+web; decide before
+1. License for the public repo (suggest MIT for runner+web; decide before
    announcing it for others to use).
-3. Test corpus language/content (v1: English; fixed seed text).
-4. Whether `ai.local` also hosts the site mirror (not planned).
+2. Test corpus language/content (v1: English; fixed seed text).
+3. Whether `ai.local` also hosts the site mirror (not planned).

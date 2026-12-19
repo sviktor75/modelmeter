@@ -67,17 +67,25 @@ def _case_params(kind: str, size: int) -> tuple[str, int]:
     return DECODE_SEED, size
 
 
+def suite_cache_bust(cfg: dict) -> bool:
+    return bool(cfg["suite"].get("cache_bust", True))
+
+
 def run_case(cfg: dict, kind: str, size: int, progress=print,
-             mode: str = "completions") -> dict:
+             mode: str = "completions", salt: str = "") -> dict:
     suite = cfg["suite"]
     endpoint, model, key = cfg["endpoint"], cfg["model"].get("id"), cfg.get("api_key")
-    prompt, max_tokens = _case_params(kind, size)
-    est = estimate_tokens(prompt)
+    base_prompt, max_tokens = _case_params(kind, size)
+    est = estimate_tokens(base_prompt)
     reps_results: list[dict] = []
     snaps: list[dict] = []
     status, error = "ok", None
 
     for i in range(suite["warmup"] + suite["reps"]):
+        # per-rep salt defeats prefix caches on servers that ignore
+        # cache_enabled (new llama.cpp builds); +~6 tokens, harmless elsewhere
+        prompt = f"mm-{salt}-{kind}{size}-r{i}\n{base_prompt}" \
+            if suite.get("cache_bust", True) else base_prompt
         sampler = ResourceSampler()
         sampler.start()
         res = stream_completion(endpoint, model, prompt, max_tokens, key,
@@ -172,7 +180,7 @@ def run_suite(cfg: dict, progress=print) -> dict:
         for kind, size in plan:
             progress(f"  {kind}_{size}")
             cases[f"{kind}_{size}"] = run_case(cfg, kind, size, progress,
-                                               mode=mode)
+                                               mode=mode, salt=started)
         done = [c["status"] for c in cases.values()]
         if "failed" in done and all(d == "failed" for d in done):
             status = "failed"
@@ -213,7 +221,7 @@ def run_suite(cfg: dict, progress=print) -> dict:
         "endpoint": {"url": cfg["endpoint"], "remote": cfg["remote_endpoint"],
                      "probed_model": caps.get("probed_model")},
         "test_config": {**{k: v for k, v in cfg["suite"].items()},
-                        "api": mode},
+                        "api": mode, "cache_bust": suite_cache_bust(cfg)},
         "cases": cases,
         "active_gpus": active,
         "notes": cfg.get("notes", ""),

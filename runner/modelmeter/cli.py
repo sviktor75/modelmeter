@@ -1,0 +1,117 @@
+"""ModelMeter CLI: version | detect | doctor | run."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from datetime import datetime
+from pathlib import Path
+
+from . import __version__
+
+
+def _fmt_mib(x):
+    return f"{x / 1048576:.0f}MiB" if isinstance(x, (int, float)) else "-"
+
+
+def cmd_detect(args) -> int:
+    from .detect import detect_hardware
+
+    hw = detect_hardware()
+    cpu = hw["cpu"]
+    print(f"CPU:  {cpu.get('model')}  "
+          f"({cpu.get('cores_physical')} cores / {cpu.get('threads')} threads)")
+    ram = cpu.get("ram_bytes")
+    print(f"RAM:  {ram / 2**30:.0f} GiB" if ram else "RAM:  ?")
+    osi = hw["os"]
+    print(f"OS:   {osi.get('os')}  kernel {osi.get('kernel')} {osi.get('arch')}")
+    if not hw["gpus"]:
+        print("GPUs: none detected"
+              + (f" ({hw.get('detection_warning')})"
+                 if hw.get("detection_warning") else ""))
+    for g in hw["gpus"]:
+        cap_w, cap_g = g.get("pcie_width_cap"), g.get("pcie_gen_cap")
+        cap = f"Gen{cap_g} x{cap_w}" if cap_w else "cap: n/a (run with sudo?)"
+        note = ""
+        if cap_w and g.get("pcie_width_neg") and g["pcie_width_neg"] < cap_w:
+            note = "  <-- DOWNGRADED"
+        print(f"GPU{g['index']}: {g['model']}  {_fmt_mib(g['vram_total_bytes'])}  "
+              f"{g['pci_bdf']}  negotiated Gen{g.get('pcie_gen_neg')} "
+              f"x{g.get('pcie_width_neg')}  capable {cap}{note}")
+    if args.json:
+        Path(args.json).write_text(json.dumps(hw, indent=2))
+        print(f"\nwrote {args.json}")
+    return 0
+
+
+def cmd_doctor(args) -> int:
+    from .openai_client import probe
+
+    caps = probe(args.endpoint, args.model, args.api_key)
+    print(json.dumps(caps, indent=2))
+    return 0 if caps.get("streaming") else 1
+
+
+def cmd_run(args) -> int:
+    from .config import load_config
+    from .engine import run_suite
+
+    cfg = load_config(args.config)
+    record = run_suite(cfg)
+
+    out_dir = Path(args.out or "results")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    slug = (record["model"].get("name") or "model").lower()
+    slug = "".join(c if c.isalnum() else "-" for c in slug).strip("-")
+    path = out_dir / f"{slug}-{datetime.now().strftime('%Y%m%d-%H%M%S')}.json"
+    path.write_text(json.dumps(record, indent=2))
+
+    print(f"\n{'case':<15} {'prefill tok/s':>16} {'ttft ms':>9} "
+          f"{'decode tok/s':>13} {'vram peak':>10}")
+    for name, c in record["cases"].items():
+        st = c["stats"]
+        pf = st.get("prefill_tps", {}).get("median")
+        sd = st.get("prefill_tps", {}).get("stdev")
+        dec = st.get("decode_tps", {}).get("median")
+        ttft = st.get("ttft_s", {}).get("median")
+        vp = max((g.get("vram_used_peak") or 0
+                  for g in (c["resources"].get("gpus") or {}).values()),
+                 default=None)
+        print(f"{name:<15} "
+              f"{f'{pf:.0f} ± {sd:.1f}' if pf else '-':>16} "
+              f"{f'{ttft * 1000:.0f}' if ttft else '-':>9} "
+              f"{f'{dec:.1f}' if dec else '-':>13} "
+              f"{_fmt_mib(vp):>10}  [{c['status']}]")
+    print(f"\nstatus: {record['status']}   gpus active: {record['active_gpus']}")
+    print(f"result: {path}")
+    print(f"hash:   {record['payload_hash'][:16]}…")
+    return 0 if record["status"] == "complete" else 1
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="modelmeter",
+                                description="Local LLM inference benchmark")
+    p.add_argument("--version", action="version", version=__version__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    d = sub.add_parser("detect", help="print detected hardware profile")
+    d.add_argument("--json", metavar="PATH", help="also write JSON profile")
+    d.set_defaults(fn=cmd_detect)
+
+    o = sub.add_parser("doctor", help="probe an OpenAI-compatible endpoint")
+    o.add_argument("--endpoint", required=True)
+    o.add_argument("--api-key")
+    o.add_argument("--model")
+    o.set_defaults(fn=cmd_doctor)
+
+    r = sub.add_parser("run", help="run benchmark suite from a YAML config")
+    r.add_argument("--config", required=True)
+    r.add_argument("--out", help="output directory (default: results/)")
+    r.set_defaults(fn=cmd_run)
+
+    args = p.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

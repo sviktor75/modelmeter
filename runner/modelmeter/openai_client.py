@@ -87,7 +87,11 @@ def stream_completion(
                         continue
                     text = choices[0].get("text")
                     if text is None:  # tolerate chat-style deltas
-                        text = (choices[0].get("delta") or {}).get("content")
+                        d = choices[0].get("delta") or {}
+                        # thinking models stream reasoning_content while
+                        # content stays null; both are real token arrivals
+                        text = (d.get("content") or d.get("reasoning_content")
+                                or d.get("reasoning"))
                     if text:
                         now = time.perf_counter() - t0
                         if res.ttft_s is None:

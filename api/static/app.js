@@ -42,9 +42,17 @@ const statusPill = (s) =>
 
 let echartsPromise = null;
 function loadEcharts() {
+  // official UMD build, loaded on demand (the jsdelivr +esm conversion renders
+  // empty canvases; verified 2026-12). Non-blocking: charts are not first paint.
   if (!echartsPromise) {
-    echartsPromise = import("https://cdn.jsdelivr.net/npm/echarts@5/+esm")
-      .then((m) => m.default ?? m);
+    echartsPromise = new Promise((resolve, reject) => {
+      if (window.echarts) return resolve(window.echarts);
+      const s = document.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js";
+      s.onload = () => resolve(window.echarts);
+      s.onerror = () => reject(new Error("chart library load failed"));
+      document.head.appendChild(s);
+    });
   }
   return echartsPromise;
 }

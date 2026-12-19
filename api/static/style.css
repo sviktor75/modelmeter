@@ -45,6 +45,9 @@ a:hover { color: var(--accent) }
 .nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--accent) }
 
 main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem }
+/* route changes focus the container for screen readers; it is not a user
+   control, so it gets no ring (every real control keeps its own, R-32) */
+main:focus, main:focus-visible { outline: none }
 
 h1 { font-size: 1.35rem; margin: 0 0 .15rem; letter-spacing: .005em }
 h2 { font-size: 1.05rem; margin: 2rem 0 .5rem }

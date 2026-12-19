@@ -11,15 +11,26 @@ systemctl enable --now postgresql
 echo "== secrets (generated once) =="
 mkdir -p /etc/modelmeter
 SECRETS=/etc/modelmeter/secrets
+NEW_SECRETS=0
 if [ ! -f "$SECRETS" ]; then
   umask 077
   cat > "$SECRETS" <<EOF
 db_pass=$(openssl rand -hex 16)
 ingest_key=$(openssl rand -hex 24)
+site_user=sviktor75
+site_pass=$(openssl rand -hex 10)
+auth_secret=$(openssl rand -hex 32)
 EOF
+  NEW_SECRETS=1
 fi
+for k in site_user site_pass auth_secret; do
+  grep -q "^$k=" "$SECRETS" || { umask 077; echo "$k=$(openssl rand -hex 16)" >> "$SECRETS"; }
+done
 DB_PASS=$(grep -oP '(?<=^db_pass=).*' "$SECRETS")
 INGEST_KEY=$(grep -oP '(?<=^ingest_key=).*' "$SECRETS")
+SITE_USER=$(grep -oP '(?<=^site_user=).*' "$SECRETS")
+SITE_PASS=$(grep -oP '(?<=^site_pass=).*' "$SECRETS")
+AUTH_SECRET=$(grep -oP '(?<=^auth_secret=).*' "$SECRETS")
 
 echo "== database =="
 sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='modelmeter'" \
@@ -47,6 +58,8 @@ echo "== env file =="
 cat > /etc/modelmeter-api.env <<EOF
 DATABASE_URL=postgresql+psycopg://modelmeter:$DB_PASS@127.0.0.1:5432/modelmeter
 MM_KEYS=sviktor75:$INGEST_KEY
+MM_USERS=$SITE_USER:$SITE_PASS
+MM_AUTH_SECRET=$AUTH_SECRET
 MM_STATIC_DIR=/opt/modelmeter/api/static
 EOF
 chmod 640 /etc/modelmeter-api.env
@@ -84,7 +97,13 @@ chmod 644 /etc/cron.d/modelmeter
 
 echo
 echo "== health =="
-curl -sf localhost:8000/healthz && echo
+curl -sf localhost:8080/healthz && echo
 echo
 echo "INGEST_KEY=$INGEST_KEY"
-echo "API: http://$(hostname -I | awk '{print $1}'):8000"
+echo "API: http://$(hostname -I | awk '{print $1}'):8080"
+if [ "$NEW_SECRETS" = "1" ]; then
+  echo
+  echo "SITE LOGIN (first run only, change later in /etc/modelmeter/secrets):"
+  echo "  user: $SITE_USER"
+  echo "  pass: $SITE_PASS"
+fi

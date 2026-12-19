@@ -7,6 +7,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) =>
 
 async function api(path) {
   const r = await fetch("/api/v1" + path);
+  if (r.status === 401) { location.href = "/login"; throw new Error("login required"); }
   if (!r.ok) {
     let msg = "HTTP " + r.status;
     try { msg = JSON.stringify(await r.json()); } catch {}

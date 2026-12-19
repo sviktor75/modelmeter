@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
+from . import auth as authmod
 from .db import (BASE, CaseResult, Machine, Model, Run, RunComment, Session,
                  engine_from_env)
 from .validate import MAX_BODY_BYTES, compute_payload_hash, slugify, validate_run
@@ -433,6 +434,11 @@ def healthz():
     _ensure_db()
     with Session() as s:
         return {"ok": True, "runs": s.scalar(select(func.count(Run.id)))}
+
+
+# session login gate for the site (no-op unless MM_USERS is set); installed
+# before the static mount so /login is not swallowed by it
+authmod.install(app)
 
 
 # static site (mounted last so /api wins)

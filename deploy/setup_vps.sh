@@ -60,7 +60,7 @@ After=network.target postgresql.service
 
 [Service]
 EnvironmentFile=/etc/modelmeter-api.env
-ExecStart=/opt/modelmeter/.venv/bin/uvicorn modelmeter_api.main:app --host 0.0.0.0 --port 8000 --app-dir /opt/modelmeter/api
+ExecStart=/opt/modelmeter/.venv/bin/uvicorn modelmeter_api.main:app --host 0.0.0.0 --port 8080 --app-dir /opt/modelmeter/api
 Restart=always
 RestartSec=3
 User=modelmeter

@@ -80,9 +80,16 @@ deterministic sentence bank (English), seeded per case size.
 | **Multi-GPU** | none forced; activity detected per GPU | `active_gpus`, per-GPU breakdown separate |
 
 Protocol facts learned on real hardware (now baked into requests):
-- **Prompt caching is disabled per request** (`cache_enabled:false` +
-  `cache_prompt:false`). Without this, repeated reps measure a KV-cache hit
-  (observed ~18× fake prefill speed). `cached_tokens` recorded per rep.
+- **Cache defense (suite v1.1)**: requests carry `cache_enabled:false` +
+  `cache_prompt:false` AND a unique per-rep cache-bust salt prefix. Newer
+  llama.cpp builds ignore the cache flags entirely - the salt guarantees cold
+  prefill on any server (+~6 tokens). `cached_tokens` recorded per rep when
+  the server reports it.
+- **Token arrivals** counted from `text`, `delta.content` or
+  `delta.reasoning_content` - thinking models stream reasoning while
+  `content` stays null.
+- **API mode**: `/v1/completions`, with automatic fallback to
+  `/v1/chat/completions` for chat-only servers (new llama.cpp builds).
 - The tester auto-captures the **local server's full cmdline** (`ss` + `/proc`)
   and stores it as `endpoint.server_cmdline`: serving flags (`--spec-type`,
   `--cache-type-k`, `--ctx-size`, …) materially change results.

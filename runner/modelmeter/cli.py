@@ -88,6 +88,41 @@ def cmd_run(args) -> int:
     return 0 if record["status"] == "complete" else 1
 
 
+def cmd_push(args) -> int:
+    import json as _json
+    import pathlib
+
+    import httpx
+
+    url, key = args.url, args.key
+    cfgp = pathlib.Path.home() / ".config" / "modelmeter" / "config.toml"
+    if cfgp.exists():
+        try:
+            import tomllib
+            api = tomllib.loads(cfgp.read_text()).get("api", {})
+            url = url or api.get("url")
+            key = key or api.get("key")
+        except ImportError:
+            raise SystemExit("push config needs Python >= 3.11 (tomllib)")
+    if not url:
+        raise SystemExit("no api url: pass --url or set [api] url in "
+                         "~/.config/modelmeter/config.toml")
+    raw = pathlib.Path(args.result).read_bytes()
+    r = httpx.post(url.rstrip("/") + "/api/v1/runs", content=raw,
+                   headers={"Authorization": f"Bearer {key or ''}"},
+                   timeout=60)
+    if r.status_code == 201:
+        d = r.json()
+        print(f"published: run #{d['id']}  model={d['model']}  "
+              f"machine={d['machine']}")
+        return 0
+    if r.status_code == 409:
+        print("already published (duplicate payload_hash)")
+        return 0
+    print(f"push failed: HTTP {r.status_code}: {r.text[:500]}")
+    return 1
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="modelmeter",
                                 description="Local LLM inference benchmark")
@@ -108,6 +143,12 @@ def main(argv=None) -> int:
     r.add_argument("--config", required=True)
     r.add_argument("--out", help="output directory (default: results/)")
     r.set_defaults(fn=cmd_run)
+
+    pu = sub.add_parser("push", help="publish a saved result JSON to the site")
+    pu.add_argument("result", help="path to result json from 'modelmeter run'")
+    pu.add_argument("--url", help="site API base url (default from config.toml)")
+    pu.add_argument("--key", help="ingest api key (default from config.toml)")
+    pu.set_defaults(fn=cmd_push)
 
     args = p.parse_args(argv)
     return args.fn(args)

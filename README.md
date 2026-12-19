@@ -13,8 +13,8 @@ Public, hardware-aware benchmarking of locally-served LLMs.
 | Milestone | State |
 |---|---|
 | M0 — spec | ✅ |
-| M1 — runner core (hw detect + test engine) | 🔨 in progress |
-| M2 — API + deploy | upcoming |
+| M1 — runner core (hw detect + test engine) | ✅ validated live on qwen-concept-27b |
+| M2 — API + deploy | ✅ live on VPS (`:8000`); proxy entry for mm.vabist.com pending |
 | M3 — website | upcoming |
 | M4 — tester web UI + releases | upcoming |
 

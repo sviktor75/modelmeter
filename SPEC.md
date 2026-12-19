@@ -159,9 +159,11 @@ GET  /healthz
   Ubuntu 24.04.5, 2 vCPU, 5 GiB RAM, Docker to be installed. Behind the existing
   **Nginx proxy**, domain **mm.vabist.com** (DNS terminates at Cloudflare).
   Sized comfortably for FastAPI + Postgres + static site.
-- Docker Compose: `api` (FastAPI), `db` (Postgres, volume-backed), `web` (static).
-  Proxy routes `mm.vabist.com/` → web, `/api/` → api. TLS at the proxy/Cloudflare.
-- Deploy via GitHub Actions over SSH (deploy key) or `docker compose pull && up -d`.
+- Deployed **(Option A — no containers)**: uvicorn + systemd unit
+  `modelmeter-api` on port 8000, PostgreSQL from apt, nightly `pg_dump` cron,
+  static placeholder served at `/`. Secrets in `/etc/modelmeter/secrets`,
+  env in `/etc/modelmeter-api.env`. Setup: `deploy/setup_vps.sh` (idempotent);
+  updates: `git -C /opt/modelmeter pull && systemctl restart modelmeter-api`.
 - Backups: nightly `pg_dump` to volume + off-VPS copy (TBD destination).
 
 ## 12. Versioning

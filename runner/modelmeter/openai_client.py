@@ -38,6 +38,7 @@ def stream_completion(
     max_tokens: int,
     api_key: str | None = None,
     timeout_s: float = 600.0,
+    disable_cache: bool = True,
 ) -> StreamResult:
     res = StreamResult()
     payload = {
@@ -49,6 +50,10 @@ def stream_completion(
         "stop": [],
         "stream_options": {"include_usage": True},
     }
+    if disable_cache:
+        # llama.cpp honors cache_enabled; other servers ignore unknown fields
+        payload["cache_enabled"] = False
+        payload["cache_prompt"] = False
     if model:
         payload["model"] = model
     t0 = time.perf_counter()

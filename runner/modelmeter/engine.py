@@ -25,6 +25,7 @@ def _r(x, nd=6):
 
 
 def _merge_resources(snaps: list[dict]) -> dict:
+    """Merge per-rep ResourceSampler.stop() aggregate dicts."""
     if not snaps:
         return {}
     out: dict = {"gpus": {}, "system": {}}
@@ -40,23 +41,22 @@ def _merge_resources(snaps: list[dict]) -> dict:
 
         def av(k):
             xs = [v[k] for v in vals if isinstance(v.get(k), (int, float))]
-            return _r(sum(xs) / len(xs), 1) if xs else None
+            return _r(sum(xs) / len(xs), 2) if xs else None
 
-        out["gpus"][i] = {
-            "vram_used_peak": pk("vram_used"),
-            "vram_used_avg": av("vram_used"),
-            "util_gpu_peak": pk("util_gpu"),
-            "util_gpu_avg": av("util_gpu"),
-            "power_w_avg": av("power_w"),
-            "power_w_peak": pk("power_w"),
-            "attributed_rss_peak": pk("attributed_rss"),
-            "active": any(v.get("active") for v in vals),
-        }
-    for k in ("cpu_pct_peak", "cpu_pct_avg", "ram_used_peak", "ram_used_avg"):
+        g: dict = {}
+        for base in ("vram_used", "util_gpu", "power_w", "attributed_rss"):
+            g[base + "_peak"] = pk(base + "_peak")
+            g[base + "_avg"] = av(base + "_avg")
+        g["active"] = any(v.get("active") for v in vals)
+        out["gpus"][i] = g
+    for k in ("cpu_pct_peak", "ram_used_peak"):
         xs = [s["system"][k] for s in snaps if s.get("system", {}).get(k) is not None]
         if xs:
-            out["system"][k] = _r(max(xs) if k.endswith("_peak")
-                                  else sum(xs) / len(xs), 2)
+            out["system"][k] = _r(max(xs), 2)
+    for k in ("cpu_pct_avg", "ram_used_avg"):
+        xs = [s["system"][k] for s in snaps if s.get("system", {}).get(k) is not None]
+        if xs:
+            out["system"][k] = _r(sum(xs) / len(xs), 2)
     return out
 
 
@@ -80,7 +80,8 @@ def run_case(cfg: dict, kind: str, size: int, progress=print) -> dict:
         sampler = ResourceSampler()
         sampler.start()
         res = stream_completion(endpoint, model, prompt, max_tokens, key,
-                                suite["timeout_s"])
+                                suite["timeout_s"],
+                                disable_cache=suite.get("disable_cache", True))
         snaps.append(sampler.stop())
         if i < suite["warmup"]:
             progress(f"    warmup {'ok' if res.ok else 'FAILED'}")
@@ -100,8 +101,10 @@ def run_case(cfg: dict, kind: str, size: int, progress=print) -> dict:
         metrics: dict = {
             "prompt_tokens": pt,
             "token_count_source": src,
+            "cached_tokens": (usage.get("prompt_tokens_details") or {}).get(
+                "cached_tokens"),
             "ttft_s": _r(res.ttft_s),
-            "prefill_tps": _r(pt / res.ttft_s) if res.ttft_s else None,
+            "prefill_tps": _r(pt / res.ttft_s) if (res.ttft_s and kind == "prefill") else None,
             "gen_tokens": gen_tokens,
             "total_s": _r(res.total_s),
         }
@@ -211,6 +214,12 @@ def run_suite(cfg: dict, progress=print) -> dict:
         "start_script": start_script,
         "submitter": None,
     }
+    if not start_script:
+        from .server_proc import is_local_endpoint, listener_cmdline
+        if is_local_endpoint(cfg["endpoint"]):
+            cmd = listener_cmdline(cfg["endpoint"])
+            if cmd:
+                record["endpoint"]["server_cmdline"] = cmd
     record["payload_hash"] = hashlib.sha256(
         json.dumps(record, sort_keys=True, separators=(",", ":")).encode()
     ).hexdigest()

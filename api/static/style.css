@@ -1,0 +1,149 @@
+/* ModelMeter: bench-instrument theme.
+   Dark slate because this is a measurement surface read in low light next to
+   running servers. One amber accent, reserved for focal values and selections.
+   Tabular mono numerals so measurement columns align (the table IS the product). */
+:root {
+  --bg: #101418;
+  --panel: #151b21;
+  --rule: #242d36;
+  --ink: #e8e4dc;
+  --ink-dim: #98a2ab;
+  --accent: #f5a623;      /* focal + interactive */
+  --alert: #e5484d;       /* functional only: failed / downgraded hardware */
+  --mono: "Cascadia Mono", "Roboto Mono", ui-monospace, monospace;
+  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box }
+html { color-scheme: dark }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 var(--sans);
+}
+.skip {
+  position: absolute; left: -999px; background: var(--accent); color: #101418;
+  padding: .5rem 1rem; z-index: 10;
+}
+.skip:focus { left: 0 }
+a { color: var(--ink); text-decoration-color: var(--rule); text-underline-offset: 3px }
+a:hover { color: var(--accent) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+
+/* header: a single ruled strip, like an instrument label plate */
+.masthead { border-bottom: 1px solid var(--rule); background: var(--panel) }
+.masthead nav {
+  max-width: 1100px; margin: 0 auto; padding: .8rem 1rem;
+  display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap;
+}
+.brand {
+  display: inline-flex; align-items: center; gap: .45rem;
+  font-weight: 700; letter-spacing: .01em; color: var(--ink);
+  text-decoration: none;
+}
+.brand svg { color: var(--accent) }
+.nav-links { display: flex; gap: 1rem; flex-wrap: wrap }
+.nav-links a { text-decoration: none; color: var(--ink-dim); padding: .25rem 0 }
+.nav-links a:hover, .nav-links a[aria-current="page"] { color: var(--accent) }
+
+main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 4rem }
+
+h1 { font-size: 1.35rem; margin: 0 0 .15rem; letter-spacing: .005em }
+h2 { font-size: 1.05rem; margin: 2rem 0 .5rem }
+.sub { color: var(--ink-dim); margin: 0 0 1.25rem }
+.meta-strip {
+  font-family: var(--mono); font-size: .8rem; color: var(--ink-dim);
+  border-block: 1px solid var(--rule); padding: .35rem 0; margin: .75rem 0 1.25rem;
+}
+.meta-strip b { color: var(--accent); font-weight: 600 }
+
+/* tables: ruled rows, the print-out measurement log motif */
+.tbl-wrap { overflow-x: auto }
+table { border-collapse: collapse; width: 100%; font-size: .92rem }
+th, td { padding: .45rem .7rem; text-align: left; border-bottom: 1px solid var(--rule) }
+td.n, th.n { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums }
+thead th {
+  font: 600 .74rem/1.2 var(--sans); color: var(--ink-dim);
+  text-transform: uppercase; letter-spacing: .06em; white-space: nowrap;
+  border-bottom-color: var(--ink-dim); padding-bottom: .35rem;
+}
+thead th.n button { justify-content: flex-end }
+thead th button {
+  all: unset; cursor: pointer; font: inherit; color: inherit;
+  display: inline-flex; gap: .3rem; align-items: baseline;
+}
+thead th button:hover { color: var(--ink) }
+thead th[aria-sort] button { color: var(--accent) }
+tbody tr:hover { background: #1a2129 }
+td a { text-decoration: none; border-bottom: 1px solid var(--rule) }
+td a:hover { color: var(--accent); border-color: var(--accent) }
+.dim { color: var(--ink-dim) }
+.accent { color: var(--accent) }
+.alert { color: var(--alert) }
+.pill {
+  font: 600 .68rem/1 var(--mono); text-transform: uppercase; letter-spacing: .05em;
+  border: 1px solid var(--rule); border-radius: 3px; padding: .25rem .4rem;
+  color: var(--ink-dim); white-space: nowrap;
+}
+.pill.ok { color: #82c99a }
+.pill.partial { color: var(--accent) }
+.pill.failed { color: var(--alert); border-color: var(--alert) }
+
+/* filters */
+.filters { display: flex; gap: .75rem; flex-wrap: wrap; margin-bottom: .75rem }
+.filters label { font-size: .8rem; color: var(--ink-dim); display: flex; gap: .4rem; align-items: center }
+select, input[type="text"] {
+  background: var(--panel); color: var(--ink); border: 1px solid var(--rule);
+  border-radius: 3px; padding: .35rem .5rem; font: .85rem var(--mono);
+}
+
+/* compare chips */
+.chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 1rem }
+.chip { position: relative; cursor: pointer }
+.chip input { position: absolute; opacity: 0; inset: 0; cursor: pointer }
+.chip span {
+  display: inline-block; border: 1px solid var(--rule); border-radius: 3px;
+  padding: .35rem .65rem; font: .85rem var(--mono); color: var(--ink-dim);
+}
+.chip input:checked + span { color: #101418; background: var(--accent); border-color: var(--accent) }
+.chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px }
+
+button.action {
+  background: var(--accent); color: #101418; border: 0; border-radius: 3px;
+  font: 600 .9rem var(--sans); padding: .55rem 1rem; cursor: pointer;
+}
+button.action:disabled { background: var(--rule); color: var(--ink-dim); cursor: not-allowed }
+button.ghost {
+  all: unset; cursor: pointer; color: var(--accent); font: .85rem var(--mono);
+  border-bottom: 1px solid var(--rule);
+}
+button.ghost:hover { border-color: var(--accent) }
+
+/* model / machine detail */
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem }
+.kv { border-collapse: collapse }
+.kv td { padding: .3rem .6rem .3rem 0; border: 0 }
+.kv td:first-child { color: var(--ink-dim); font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap }
+.kv td:last-child { font-family: var(--mono); font-size: .9rem }
+pre.cmd {
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 3px;
+  padding: .6rem .8rem; font: .78rem/1.5 var(--mono); overflow-x: auto;
+  color: #cfd6dd; white-space: pre-wrap; word-break: break-all;
+}
+.chart { height: 300px; width: 100% }
+
+/* states (R-27): loading, empty, error are first-class views */
+.state { text-align: center; color: var(--ink-dim); padding: 3.5rem 1rem }
+.state .big { font-size: 1.05rem; color: var(--ink); margin-bottom: .35rem }
+code { font-family: var(--mono); background: var(--panel); border: 1px solid var(--rule); border-radius: 3px; padding: .1rem .3rem; font-size: .85em }
+footer {
+  max-width: 1100px; margin: 0 auto; padding: 1rem;
+  border-top: 1px solid var(--rule); color: var(--ink-dim); font-size: .8rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important }
+}
+@media (max-width: 700px) {
+  .detail-grid { grid-template-columns: 1fr }
+  main { padding: 1rem .75rem 3rem }
+  .masthead nav { gap: .5rem 1rem }
+}

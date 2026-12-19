@@ -1,8 +1,37 @@
-<!doctype html><html><head><meta charset="utf-8"><title>ModelMeter</title>
-<style>body{font-family:system-ui;max-width:40rem;margin:6rem auto;padding:0 1rem;color:#222}
-code{background:#eee;padding:.1rem .3rem;border-radius:3px}</style></head>
-<body><h1>ModelMeter API</h1>
-<p>Live. Website (M3) is coming to this page.</p>
-<p>API: <code>/api/v1/models</code> · <code>/api/v1/runs</code> ·
-<code>/api/v1/machines</code> · <code>/api/v1/compare?models=a,b</code> ·
-<code>/healthz</code></p></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ModelMeter: local LLM benchmark registry</title>
+<meta name="description" content="Public, hardware-bound benchmarks of locally served LLMs: prefill and decode speed, TTFT, VRAM, PCIe link widths, per machine.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23101418'/%3E%3Cpath d='M6 22 L12 12 L18 19 L26 8' stroke='%23f5a623' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead">
+  <nav aria-label="Main">
+    <a class="brand" href="#/">
+      <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22 L12 12 L18 19 L26 8" stroke="currentColor" stroke-width="3.5" fill="none"/></svg>
+      ModelMeter
+    </a>
+    <div class="nav-links">
+      <a href="#/">Leaderboard</a>
+      <a href="#/compare">Compare</a>
+      <a href="#/machines">Machines</a>
+      <a href="#/submit">Submit results</a>
+    </div>
+  </nav>
+</header>
+<main id="main" tabindex="-1"></main>
+<footer>
+  <p>Runs are immutable and payload-hash verified. Duplicate pushes are rejected,
+  edited payloads fail the hash check.</p>
+  <p><a href="https://github.com/sviktor75/modelmeter">source</a> ·
+  <a href="https://github.com/sviktor75/modelmeter/blob/main/SPEC.md">specification</a> ·
+  ModelMeter</p>
+</footer>
+<script src="app.js" defer></script>
+</body>
+</html>

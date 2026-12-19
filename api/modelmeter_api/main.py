@@ -239,6 +239,7 @@ def model_detail(slug: str):
             raise HTTPException(404, "unknown model")
         runs = list(s.scalars(select(Run).where(Run.model_id == model.id)
                               .order_by(Run.id.desc())))
+        case_map = _case_map(s, [r.id for r in runs])
         return {
             "model": {"slug": model.slug, "name": model.name,
                       "family": model.family, "params": model.params,
@@ -249,7 +250,10 @@ def model_detail(slug: str):
                 "id": r.id, "machine_id": r.machine_id,
                 "machine": r.machine.gpu_summary, "cpu": r.machine.cpu_model,
                 "status": r.status, "backend": r.backend,
+                "backend_version": r.backend_version,
                 "started_at": r.started_at, "suite": r.suite_version,
+                "notes": r.notes, "server_cmdline": r.server_cmdline,
+                "cases": case_map.get(r.id, {}),
             } for r in runs],
         }
 

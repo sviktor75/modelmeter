@@ -23,7 +23,8 @@ auth_secret=$(openssl rand -hex 32)
 EOF
   NEW_SECRETS=1
 fi
-for k in site_user site_pass auth_secret; do
+grep -q '^site_user=' "$SECRETS" || { umask 077; echo "site_user=sviktor75" >> "$SECRETS"; }
+for k in site_pass auth_secret; do
   grep -q "^$k=" "$SECRETS" || { umask 077; echo "$k=$(openssl rand -hex 16)" >> "$SECRETS"; }
 done
 DB_PASS=$(grep -oP '(?<=^db_pass=).*' "$SECRETS")

@@ -1,0 +1,23 @@
+# Example: benchmark a model you have already started yourself
+# (e.g. llama-server --port 8080 / ollama serve / vllm serve ...)
+endpoint: http://127.0.0.1:8080/v1   # must already be serving
+# api_key: sk-...
+backend: llama.cpp                    # what serves the model
+
+model:
+  id: qwen3-1.7b          # name passed to the server (optional if single model)
+  name: Qwen3 1.7B
+  family: Qwen3
+  params: 1.7B
+  quantization: Q4_K_M
+  context_length: 8192
+
+notes: "desktop a6, GPU 0 only"
+start_script: ./start.sh  # optional: your bash start script, published with results
+
+suite:
+  prefill: [1024, 4096, 8192, 16384, 32768]
+  decode: [128, 256]
+  reps: 5
+  warmup: 1
+  timeout_s: 600

@@ -463,8 +463,10 @@ function viewSubmit(main) {
 uv tool install "modelmeter @ git+https://github.com/sviktor75/modelmeter#subdirectory=runner"</pre>
     <h2>2. Check your endpoint</h2>
     <pre class="cmd">modelmeter doctor --endpoint http://127.0.0.1:8080/v1</pre>
-    <h2>3. Run the suite</h2>
-    <pre class="cmd">modelmeter run --config your-model.yaml   # suite: prefill 1k-32k, decode 128/256, 5 reps</pre>
+    <h2>3. Create a run config and run the suite</h2>
+    <pre class="cmd">modelmeter init-config --endpoint http://127.0.0.1:8080/v1 -o my-model.yaml
+# edit my-model.yaml (name, quantization, notes), then:
+modelmeter run --config my-model.yaml   # prefill 1k-32k, decode 128/256, 5 reps</pre>
     <h2>4. Publish (optional)</h2>
     <pre class="cmd">modelmeter push results/&lt;file&gt;.json --url https://mm.vabist.com --key &lt;key&gt;</pre>
     <p class="dim">Publishing keys are issued by the operator for now. Runs without a

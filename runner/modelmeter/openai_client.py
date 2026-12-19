@@ -20,11 +20,11 @@ class StreamResult:
     usage: dict | None = None
 
 
-def completions_url(endpoint: str) -> str:
+def completions_url(endpoint: str, mode: str = "completions") -> str:
     e = endpoint.rstrip("/")
     if not e.endswith("/v1"):
         e = e + "/v1"
-    return e + "/completions"
+    return e + ("/chat/completions" if mode == "chat" else "/completions")
 
 
 def _headers(api_key: str | None) -> dict:
@@ -39,17 +39,20 @@ def stream_completion(
     api_key: str | None = None,
     timeout_s: float = 600.0,
     disable_cache: bool = True,
+    mode: str = "completions",
 ) -> StreamResult:
     res = StreamResult()
-    payload = {
-        "prompt": prompt,
+    if mode == "chat":
+        payload = {"messages": [{"role": "user", "content": prompt}]}
+    else:
+        payload = {"prompt": prompt}
+    payload.update({
         "max_tokens": max_tokens,
         "stream": True,
         "temperature": 0,
         "ignore_eos": True,
-        "stop": [],
         "stream_options": {"include_usage": True},
-    }
+    })
     if disable_cache:
         # llama.cpp honors cache_enabled; other servers ignore unknown fields
         payload["cache_enabled"] = False
@@ -60,7 +63,7 @@ def stream_completion(
     try:
         to = httpx.Timeout(connect=10, read=timeout_s, write=60, pool=10)
         with httpx.Client(timeout=to) as c:
-            with c.stream("POST", completions_url(endpoint), json=payload,
+            with c.stream("POST", completions_url(endpoint, mode), json=payload,
                           headers=_headers(api_key)) as r:
                 if r.status_code != 200:
                     body = r.read().decode(errors="replace")[:400]
@@ -126,7 +129,14 @@ def probe(endpoint: str, model: str | None, api_key: str | None = None) -> dict:
         caps["error"] = "no model available to probe"
         return caps
     caps["probed_model"] = model
+    api = "completions"
     t = stream_completion(endpoint, model, "Say OK.", 4, api_key, timeout_s=60)
+    if not t.ok and t.error and "404" in t.error:
+        # newer llama.cpp builds expose chat only
+        api = "chat"
+        t = stream_completion(endpoint, model, "Say OK.", 4, api_key,
+                              timeout_s=60, mode="chat")
+    caps["api"] = api if t.ok else None
     caps["streaming"] = t.ok
     caps["usage_stats"] = bool(t.usage and t.usage.get("prompt_tokens"))
     caps["usage"] = t.usage

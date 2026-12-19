@@ -56,7 +56,13 @@ def cmd_run(args) -> int:
     from .config import load_config
     from .engine import run_suite
 
-    cfg = load_config(args.config)
+    try:
+        cfg = load_config(args.config)
+    except FileNotFoundError:
+        raise SystemExit(
+            f"config file not found: {args.config}\n"
+            f"create one with:  modelmeter init-config --endpoint "
+            f"http://127.0.0.1:8080/v1 -o {args.config}")
     record = run_suite(cfg)
 
     out_dir = Path(args.out or "results")
@@ -86,6 +92,52 @@ def cmd_run(args) -> int:
     print(f"result: {path}")
     print(f"hash:   {record['payload_hash'][:16]}…")
     return 0 if record["status"] == "complete" else 1
+
+
+def cmd_init_config(args) -> int:
+    import pathlib
+
+    import httpx
+    import yaml
+
+    from .openai_client import probe
+
+    caps = probe(args.endpoint, None, args.api_key)
+    if not caps.get("reachable"):
+        print(f"warning: endpoint not reachable: {caps.get('models_error')}")
+    model_id = caps.get("probed_model") or "default"
+    quant = ctx = backend = None
+    try:
+        base = args.endpoint.split("/v1")[0]
+        p = httpx.get(base + "/props", timeout=5)
+        if p.status_code == 200:
+            d = p.json()
+            backend = "llama.cpp"
+            quant = (d.get("model_ftype") or "").replace(" ", "_") or None
+            ctx = (d.get("default_generation_settings") or {}).get(
+                "params", {}).get("n_ctx") or d.get("n_ctx")
+    except Exception:
+        pass
+    cfg = {
+        "endpoint": args.endpoint,
+        "backend": backend or "unknown",
+        "model": {
+            "id": model_id,
+            "name": model_id,
+            "quantization": quant,
+            "context_length": ctx,
+        },
+        "notes": "",
+        "suite": {"reps": 5, "warmup": 1, "timeout_s": 900},
+    }
+    out = pathlib.Path(args.out)
+    out.write_text(
+        "# ModelMeter run config (generated; complete the unknowns)\n"
+        + yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True))
+    print(f"wrote {out}")
+    print("edit model.name / quantization / notes as needed, then:")
+    print(f"  modelmeter run --config {out}")
+    return 0
 
 
 def cmd_push(args) -> int:
@@ -179,6 +231,13 @@ def main(argv=None) -> int:
     r.add_argument("--config", required=True)
     r.add_argument("--out", help="output directory (default: results/)")
     r.set_defaults(fn=cmd_run)
+
+    ic = sub.add_parser("init-config",
+                        help="probe an endpoint and write a starter run config")
+    ic.add_argument("--endpoint", required=True)
+    ic.add_argument("--api-key")
+    ic.add_argument("-o", "--out", default="model.yaml")
+    ic.set_defaults(fn=cmd_init_config)
 
     pu = sub.add_parser("push", help="publish a saved result JSON to the site")
     pu.add_argument("result", help="path to result json from 'modelmeter run'")

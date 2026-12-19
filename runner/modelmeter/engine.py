@@ -67,7 +67,8 @@ def _case_params(kind: str, size: int) -> tuple[str, int]:
     return DECODE_SEED, size
 
 
-def run_case(cfg: dict, kind: str, size: int, progress=print) -> dict:
+def run_case(cfg: dict, kind: str, size: int, progress=print,
+             mode: str = "completions") -> dict:
     suite = cfg["suite"]
     endpoint, model, key = cfg["endpoint"], cfg["model"].get("id"), cfg.get("api_key")
     prompt, max_tokens = _case_params(kind, size)
@@ -81,7 +82,8 @@ def run_case(cfg: dict, kind: str, size: int, progress=print) -> dict:
         sampler.start()
         res = stream_completion(endpoint, model, prompt, max_tokens, key,
                                 suite["timeout_s"],
-                                disable_cache=suite.get("disable_cache", True))
+                                disable_cache=suite.get("disable_cache", True),
+                                mode=mode)
         snaps.append(sampler.stop())
         if i < suite["warmup"]:
             progress(f"    warmup {'ok' if res.ok else 'FAILED'}")
@@ -156,10 +158,12 @@ def run_suite(cfg: dict, progress=print) -> dict:
     hardware = detect_hardware()
     progress("probing endpoint...")
     caps = probe(cfg["endpoint"], cfg["model"].get("id"), cfg.get("api_key"))
-    for k in ("reachable", "streaming", "usage_stats", "version", "probe_error"):
+    for k in ("reachable", "api", "streaming", "usage_stats", "version",
+              "probe_error"):
         if k in caps:
             progress(f"    {k}: {caps[k]}")
     status = "complete" if caps.get("streaming") else "failed"
+    mode = caps.get("api") or "completions"
 
     cases: dict = {}
     if status != "failed":
@@ -167,7 +171,8 @@ def run_suite(cfg: dict, progress=print) -> dict:
                [("decode", n) for n in cfg["suite"]["decode"]]
         for kind, size in plan:
             progress(f"  {kind}_{size}")
-            cases[f"{kind}_{size}"] = run_case(cfg, kind, size, progress)
+            cases[f"{kind}_{size}"] = run_case(cfg, kind, size, progress,
+                                               mode=mode)
         done = [c["status"] for c in cases.values()]
         if "failed" in done and all(d == "failed" for d in done):
             status = "failed"
@@ -207,7 +212,8 @@ def run_suite(cfg: dict, progress=print) -> dict:
         "model": cfg["model"],
         "endpoint": {"url": cfg["endpoint"], "remote": cfg["remote_endpoint"],
                      "probed_model": caps.get("probed_model")},
-        "test_config": {k: v for k, v in cfg["suite"].items()},
+        "test_config": {**{k: v for k, v in cfg["suite"].items()},
+                        "api": mode},
         "cases": cases,
         "active_gpus": active,
         "notes": cfg.get("notes", ""),

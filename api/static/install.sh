@@ -37,7 +37,8 @@ modelmeter installed. If your current terminal says 'command not found':
 Next steps:
   modelmeter detect
   modelmeter doctor --endpoint http://127.0.0.1:8080/v1   # your already-running model
-  modelmeter run --config your-model.yaml
+  modelmeter init-config --endpoint http://127.0.0.1:8080/v1 -o my-model.yaml
+  modelmeter run --config my-model.yaml
   modelmeter push results/<file>.json   # url/key: ~/.config/modelmeter/config.toml
                                         # or --url https://mm.vabist.com --key <key>
 DONE

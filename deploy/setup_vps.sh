@@ -27,6 +27,9 @@ sudo -u postgres psql -tAc "SELECT 1 FROM pg_roles WHERE rolname='modelmeter'" \
 sudo -u postgres psql -tAc "SELECT 1 FROM pg_database WHERE datname='modelmeter'" \
   | grep -q 1 || sudo -u postgres psql -c "CREATE DATABASE modelmeter OWNER modelmeter"
 
+# providers sometimes set umask 077 — app tree must be readable by service user
+umask 022
+
 echo "== service user + repo =="
 id -u modelmeter >/dev/null 2>&1 || useradd -r -s /usr/sbin/nologin modelmeter
 if [ -d /opt/modelmeter/.git ]; then
@@ -66,6 +69,7 @@ NoNewPrivileges=true
 [Install]
 WantedBy=multi-user.target
 EOF
+chmod -R a+rX /opt/modelmeter
 systemctl daemon-reload
 systemctl enable --now modelmeter-api
 systemctl restart modelmeter-api

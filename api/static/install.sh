@@ -31,7 +31,10 @@ esac
 modelmeter --version
 cat <<'DONE'
 
-modelmeter installed. Next steps:
+modelmeter installed. If your current terminal says 'command not found':
+  source ~/.profile      (or just open a new terminal)
+
+Next steps:
   modelmeter detect
   modelmeter doctor --endpoint http://127.0.0.1:8080/v1   # your already-running model
   modelmeter run --config your-model.yaml

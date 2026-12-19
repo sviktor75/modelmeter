@@ -458,8 +458,9 @@ function viewSubmit(main) {
     <p class="sub">The tester runs on any Ubuntu-based Linux machine with a model
     already serving an OpenAI-compatible endpoint. It never starts models.</p>
     <h2>1. Install the tester</h2>
-    <pre class="cmd">uv tool install "modelmeter @ git+https://github.com/sviktor75/modelmeter#subdirectory=runner"
-# or inside a clone of the repo:  uv venv &amp;&amp; uv pip install -e ./runner</pre>
+    <pre class="cmd">curl -fsSL https://mm.vabist.com/install.sh | sh
+# or, if you already have uv:
+uv tool install "modelmeter @ git+https://github.com/sviktor75/modelmeter#subdirectory=runner"</pre>
     <h2>2. Check your endpoint</h2>
     <pre class="cmd">modelmeter doctor --endpoint http://127.0.0.1:8080/v1</pre>
     <h2>3. Run the suite</h2>

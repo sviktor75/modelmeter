@@ -112,7 +112,7 @@ def install(app: FastAPI) -> None:
         raise RuntimeError("MM_USERS is set but MM_AUTH_SECRET is empty")
 
     def allow_public(path: str, method: str) -> bool:
-        if path in ("/login", "/logout", "/healthz"):
+        if path in ("/login", "/logout", "/healthz", "/install.sh"):
             return True
         if method == "POST" and RUNS_POST.match(path):
             return True          # modelmeter push

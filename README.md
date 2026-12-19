@@ -8,6 +8,12 @@ Public, hardware-aware benchmarking of locally-served LLMs.
   CPU and PCIe link widths of a running OpenAI-compatible endpoint, publishes to
   the site on demand.
 
+## Quickstart
+
+```bash
+curl -fsSL https://mm.vabist.com/install.sh | sh
+```
+
 ## Status
 
 | Milestone | State |
